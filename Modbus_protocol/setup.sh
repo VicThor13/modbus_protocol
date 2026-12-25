@@ -16,7 +16,8 @@ apt-get install -y python3-pip tcpdump build-essential
 echo "🐍 [2/3] Installing pymodbus library..."
 # Note: --break-system-packages is required for newer Ubuntu versions (24.04+) 
 # when not using a virtual environment.
-pip3 install pymodbus --break-system-packages
+# Newer pymodbus versions removed ModbusSlaveContext, which plc_server.py uses.
+pip3 install pymodbus==3.1.3 --break-system-packages
 
 # 3. Setup directory structure and permissions
 echo "📁 [3/3] Finalizing directory structure..."
@@ -31,6 +32,6 @@ echo "✅  Setup Complete!"
 echo "-------------------------------------------------------"
 echo "To run the experiment:"
 echo " 1. Terminal A: python3 plc_server.py"
-echo " 2. Terminal B: tcpdump -i lo port 5020 -w pcaps/modbus_report.pcap"
+echo " 2. Terminal B: tcpdump -i lo tcp port 5020 -w pcaps/modbus_report.pcap"
 echo " 3. Terminal C: python3 attack_suite.py"
 echo "-------------------------------------------------------"

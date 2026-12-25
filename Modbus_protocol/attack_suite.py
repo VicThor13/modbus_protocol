@@ -21,13 +21,13 @@ def run_experiment():
 
     print("--- Phase 2: Read Overflow Attack (Sec 5.4) ---")
     start = time.perf_counter()
-    # Demande de 1000 registres (dépasse la limite du serveur)
+    # Demande de 1000 registres (dépasse la limite de 125 du protocole)
     res = client.read_holding_registers(0, 1000)
     end = time.perf_counter()
     latency = (end - start) * 1000
     if res.isError():
-        print(f"Attack Success: Received Exception Code {res.exception_code}")
-        print(f"Latency: {latency:.2f} ms (Timeout/Processing Delay)\n")
+        print(f"Rejected: Exception Code {res.exception_code}")
+        print(f"Latency: {latency:.2f} ms\n")
 
     print("--- Phase 3: Write Illegal Address (Sec 5.5) ---")
     start = time.perf_counter()
@@ -35,19 +35,19 @@ def run_experiment():
     end = time.perf_counter()
     latency = (end - start) * 1000
     if res.isError():
-        print(f"Attack Success: Received Exception Code {res.exception_code}")
+        print(f"Rejected: Exception Code {res.exception_code}")
         print(f"Latency: {latency:.2f} ms\n")
 
-    print("--- Phase 4: Input Fuzzing (Sec 5.6) ---")
+    print("--- Phase 4: Boundary Value Write (Sec 5.6) ---")
     start = time.perf_counter()
     # Injection d'une valeur limite 16-bit
     res = client.write_register(0, 65535) 
     end = time.perf_counter()
     latency = (end - start) * 1000
     if res.isError():
-        print(f"Attack Success: Received Exception Code {res.exception_code}")
+        print(f"Rejected: Exception Code {res.exception_code}")
     else:
-        print("Value accepted (Check PLC validation logic)")
+        print("Value accepted: no validation and no authentication")
     print(f"Latency: {latency:.2f} ms\n")
 
     client.close()
