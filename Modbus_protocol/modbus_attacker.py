@@ -25,8 +25,8 @@ if client.connect():
     # 2. Write Illegal : Écrire à une adresse inexistante
     run_attack("Write Illegal", lambda: client.write_register(999, 1234))
 
-    # 3. Invalid Value : Injection d'une valeur hors plage
-    run_attack("Invalid Value", lambda: client.write_register(0, 100000))
+    # 3. Boundary Value : plus grande valeur sur 16 bits (au-delà, la trame ne peut pas être encodée)
+    run_attack("Boundary Value", lambda: client.write_register(0, 65535))
 
     client.close()
 else:

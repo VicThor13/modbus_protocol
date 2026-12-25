@@ -1,7 +1,3 @@
-Here is the professional, restructured version of your **README.md** in English. I have polished the technical terminology to ensure it sounds academic and authoritative for your submission.
-
----
-
 # 🛡️ Modbus TCP Security Analysis Lab
 
 This repository implements a Modbus TCP simulation environment designed to reproduce and analyze critical vulnerabilities identified in **Table 4** of the reference paper:
@@ -12,11 +8,11 @@ This repository implements a Modbus TCP simulation environment designed to repro
 
 ## 📋 Project Overview
 
-The objective is to demonstrate the lack of native security mechanisms in the Modbus protocol (no authentication or strict validation) through three distinct attack scenarios:
+The objective is to demonstrate the lack of native security mechanisms in the Modbus protocol (no authentication) through three distinct scenarios:
 
 1. **Read Overflow**: Attempting to read more registers than available to test boundary handling.
 2. **Illegal Writes**: Attempting to write to non-existent or restricted register addresses.
-3. **Input Fuzzing**: Injecting out-of-range 16-bit values to verify data validation logic.
+3. **Boundary Value Write**: Writing the largest 16-bit value (65535) to a register that holds a temperature.
 
 ---
 
@@ -24,7 +20,7 @@ The objective is to demonstrate the lack of native security mechanisms in the Mo
 
 ### 1. Initialize the Environment
 
-Install dependencies (`pymodbus`), networking tools, and configure directory structures:
+Install dependencies (`pymodbus` 3.1.3, the version this lab was written for), networking tools, and configure directory structures:
 
 ```bash
 chmod +x setup.sh && ./setup.sh
@@ -53,14 +49,18 @@ python3 attack_suite.py
 
 ## 📊 Experimental Results
 
-Experiments conducted in a virtualized Ubuntu 24.04 environment.
+Values read from `pcaps/modbus_report.pcap`. Each scenario was sent once, over the loopback interface, so the response times are only indicative.
 
-| Scenario | Modbus Exception | Avg. Latency | Status |
+| Scenario | Request | Response | Time |
 | --- | --- | --- | --- |
-| **Normal Traffic** | *None* | **1.14 ms** | ✅ Baseline |
-| **Read Overflow** | `02` (Illegal Addr) | **452.30 ms** | ⚠️ DoS Risk |
-| **Write Illegal** | `02` (Illegal Addr) | **2.45 ms** | 🛡️ Rejected |
-| **Input Fuzzing** | `03` (Illegal Val) | **1.88 ms** | 🛡️ Rejected |
+| **Normal Traffic** | Read 5 registers | Data returned | 0.19 ms |
+| **Read Overflow** | Read 1000 registers | Exception `03` (Illegal Data Value) | 0.27 ms |
+| **Illegal Write** | Write register 999 | Exception `02` (Illegal Data Address) | 0.12 ms |
+| **Boundary Value** | Write 65535 to register 0 | **Accepted** | 0.15 ms |
+
+* The invalid requests are rejected, with no measurable slowdown.
+* The real problem is the last line: anyone who can reach the PLC can overwrite a temperature with an absurd value, without authentication. In the capture, the first normal read already returns 65535 in register 0, left there by an earlier run.
+* A read of up to 125 registers returns `02` instead (the size is valid but the addresses do not exist). Above 125, the protocol limit, it returns `03`. `modbus_attacker.py` shows the first case.
 
 ---
 
@@ -68,9 +68,10 @@ Experiments conducted in a virtualized Ubuntu 24.04 environment.
 
 * `plc_server.py`: Modbus TCP Server simulator (configured with 10 Holding Registers).
 * `attack_suite.py`: Automated exploit script covering all 3 scenarios.
+* `modbus_attacker.py`: Shorter variant, with a 100-register read.
 * `setup.sh`: Automated environment and dependency installation script.
 * `pcaps/`: Directory containing raw network captures of the exception frames.
-* `results.md`: In-depth analysis of hex dumps and timing deviations.
+* `results.md`: Analysis of the captured frames.
 
 ---
 
